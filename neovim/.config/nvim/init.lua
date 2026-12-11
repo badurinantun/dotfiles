@@ -88,6 +88,39 @@ vim.keymap.set('n', '<leader>b', '<cmd>Pick buffers<CR>', { desc = 'Pick buffers
 vim.keymap.set('n', '<leader>h', '<cmd>Pick help<CR>', { desc = 'Pick help' })
 vim.keymap.set('n', "<leader>'", '<cmd>Pick resume<CR>', { desc = 'Resume last pick' })
 
+-- Key hints (which-key style): popup after a trigger key + short delay
+local miniclue = require('mini.clue')
+miniclue.setup({
+	triggers = {
+		{ mode = 'n', keys = '<Leader>' },
+		{ mode = 'x', keys = '<Leader>' },
+		{ mode = 'n', keys = 'g' },
+		{ mode = 'x', keys = 'g' },
+		{ mode = 'n', keys = '[' },
+		{ mode = 'n', keys = ']' },
+		{ mode = 'n', keys = 's' }, -- mini.surround
+		{ mode = 'x', keys = 's' },
+		{ mode = 'n', keys = "'" },
+		{ mode = 'n', keys = '`' },
+		{ mode = 'n', keys = '"' },
+		{ mode = 'x', keys = '"' },
+		{ mode = 'i', keys = '<C-r>' },
+		{ mode = 'c', keys = '<C-r>' },
+		{ mode = 'n', keys = '<C-w>' },
+		{ mode = 'n', keys = 'z' },
+		{ mode = 'x', keys = 'z' },
+	},
+	clues = {
+		miniclue.gen_clues.builtin_completion(),
+		miniclue.gen_clues.g(),
+		miniclue.gen_clues.marks(),
+		miniclue.gen_clues.registers(),
+		miniclue.gen_clues.windows(),
+		miniclue.gen_clues.z(),
+	},
+	window = { delay = 300 },
+})
+
 -- oil.nvim
 require('oil').setup()
 vim.keymap.set('n', '-', '<cmd>Oil<CR>', { desc = 'Open parent directory' })
