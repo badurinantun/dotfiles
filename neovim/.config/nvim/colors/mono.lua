@@ -15,8 +15,10 @@ end
 
 -- Terminal palette indices
 local red, green, yellow, grey = 1, 2, 3, 8
--- Accent: 256-color amber, kept separate from ANSI yellow (warnings/changes)
-local amber = 214
+-- Accent: 256-color Claude orange (#d7875f, nearest to the CLI logo's #d77757), kept separate from ANSI yellow (warnings/changes).
+-- vim.g.mono_accent overrides it (set by the Claude Code mode sync in init.lua).
+local claude_orange = 173
+local accent = vim.g.mono_accent or claude_orange
 
 local bold = { bold = true }
 local italic = { italic = true }
@@ -25,13 +27,13 @@ local reverse = { reverse = true }
 local groups = {
 	-- Syntax
 	Comment = { ctermfg = grey, cterm = italic },
-	-- Accent: literals and constants
-	Constant = { ctermfg = amber },
-	String = { ctermfg = amber },
-	Character = { ctermfg = amber },
-	Number = { ctermfg = amber },
-	Float = { ctermfg = amber },
-	Boolean = { ctermfg = amber },
+	-- Accent: literals and constants (all link to Constant, so one group sets the accent)
+	Constant = { ctermfg = accent },
+	String = { link = 'Constant' },
+	Character = { link = 'Constant' },
+	Number = { link = 'Constant' },
+	Float = { link = 'Constant' },
+	Boolean = { link = 'Constant' },
 	['@constant'] = { link = 'Constant' },
 	['@constant.builtin'] = { link = 'Constant' },
 	['@lsp.type.enumMember'] = { link = 'Constant' },
@@ -61,12 +63,14 @@ local groups = {
 	EndOfBuffer = { ctermfg = grey },
 	WinSeparator = { ctermfg = grey },
 	FloatBorder = { ctermfg = grey },
-	StatusLine = { cterm = { reverse = true, bold = true } },
-	StatusLineNC = { cterm = reverse },
+	-- Same look as the vertical split border; drawn as ─ via fillchars stl/stlnc (init.lua)
+	StatusLine = { link = 'WinSeparator' },
+	StatusLineNC = { link = 'WinSeparator' },
 	TabLine = { cterm = reverse },
 	TabLineSel = { cterm = bold },
 	TabLineFill = { cterm = reverse },
-	Visual = { cterm = reverse },
+	-- Approximates Rex's mouse-selection color (dark teal). 23 = #005f5f.
+	Visual = { ctermbg = 23 },
 	Search = { cterm = reverse },
 	CurSearch = { cterm = { reverse = true, bold = true } },
 	IncSearch = { cterm = { reverse = true, bold = true } },

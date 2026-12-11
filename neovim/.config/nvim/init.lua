@@ -69,6 +69,7 @@ vim.pack.add({
 	'https://github.com/stevearc/oil.nvim',
 	'https://github.com/nvim-lua/plenary.nvim', -- required by neogit
 	'https://github.com/NeogitOrg/neogit',
+	'https://github.com/coder/claudecode.nvim',
 })
 
 -- mini.nvim
@@ -117,6 +118,8 @@ miniclue.setup({
 		miniclue.gen_clues.registers(),
 		miniclue.gen_clues.windows(),
 		miniclue.gen_clues.z(),
+		{ mode = 'n', keys = '<Leader>a', desc = '+Claude' },
+		{ mode = 'x', keys = '<Leader>a', desc = '+Claude' },
 	},
 	window = { delay = 300 },
 })
@@ -128,6 +131,80 @@ vim.keymap.set('n', '-', '<cmd>Oil<CR>', { desc = 'Open parent directory' })
 -- neogit
 require('neogit').setup()
 vim.keymap.set('n', '<leader>g', '<cmd>Neogit<CR>', { desc = 'Neogit' })
+
+-- claudecode.nvim: Claude Code in a right split, linked via /ide
+-- (selection, open file, diagnostics, and diffs for edits in default mode)
+require('claudecode').setup({
+	terminal = { provider = 'native', split_side = 'right', split_width_percentage = 0.4 },
+})
+vim.keymap.set('n', '<leader>ac', '<cmd>ClaudeCode<CR>', { desc = 'Toggle Claude' })
+vim.keymap.set('t', '<C-.>', '<cmd>ClaudeCode<CR>', { desc = 'Hide Claude' })
+vim.keymap.set('n', '<leader>an', '<cmd>ClaudeCodeClose<CR><cmd>ClaudeCodeOpen<CR>', { desc = 'New Claude session' })
+vim.keymap.set('x', '<leader>as', '<cmd>ClaudeCodeSend<CR>', { desc = 'Send selection to Claude' })
+vim.keymap.set('n', '<leader>ab', '<cmd>ClaudeCodeAdd %<CR>', { desc = 'Add file to Claude' })
+vim.keymap.set('n', '<leader>aa', '<cmd>ClaudeCodeDiffAccept<CR>', { desc = 'Accept diff' })
+vim.keymap.set('n', '<leader>ad', '<cmd>ClaudeCodeDiffDeny<CR>', { desc = 'Reject diff' })
+
+-- Claude mode -> mono accent: read the mode indicator at the bottom of the
+-- Claude terminal and recolor the accent to match the CLI's own color.
+-- Manual (default) mode keeps mono's Claude orange.
+local claude_mode_colors = {
+	{ 'plan mode on', 73 },
+	{ 'accept edits on', 147 },
+	{ 'auto mode on', 173 },
+	{ 'bypass permissions on', 204 },
+}
+
+local function set_accent(color)
+	if vim.g.mono_accent == color then return end
+	vim.g.mono_accent = color
+	if vim.g.colors_name == 'mono' then
+		vim.api.nvim_set_hl(0, 'Constant', { ctermfg = color or 173 })
+	end
+end
+
+local function scan_claude_mode(buf)
+	local count = vim.api.nvim_buf_line_count(buf)
+	local lines = vim.api.nvim_buf_get_lines(buf, math.max(0, count - 80), count, false)
+	-- Skip blank rows below the output, then check the last 12 lines (the footer)
+	local last = #lines
+	while last > 0 and lines[last]:match('^%s*$') do last = last - 1 end
+	for i = last, math.max(1, last - 11), -1 do
+		local line = lines[i]
+		-- Only the footer indicator, which starts with ⏵⏵ or ⏸
+		if line:match('^%s*\u{23F5}') or line:match('^%s*\u{23F8}') then
+			for _, m in ipairs(claude_mode_colors) do
+				if line:find(m[1], 1, true) then return set_accent(m[2]) end
+			end
+		end
+	end
+	set_accent(nil)
+end
+
+vim.api.nvim_create_autocmd('TermOpen', {
+	callback = function(ev)
+		if not vim.api.nvim_buf_get_name(ev.buf):match('claude') then return end
+		local timer = assert(vim.uv.new_timer())
+		vim.api.nvim_buf_attach(ev.buf, false, {
+			-- Throttle, not debounce: Claude's spinner redraws constantly while working
+			on_lines = function()
+				if timer:is_active() then return end
+				timer:start(100, 0, vim.schedule_wrap(function()
+					if vim.api.nvim_buf_is_valid(ev.buf) then scan_claude_mode(ev.buf) end
+				end))
+			end,
+			on_detach = function()
+				timer:close()
+				vim.schedule(function() set_accent(nil) end)
+			end,
+		})
+		vim.api.nvim_create_autocmd('TermClose', {
+			buffer = ev.buf,
+			once = true,
+			callback = function() set_accent(nil) end,
+		})
+	end,
+})
 
 --[[ LSP ]]
 -- Servers are installed outside Neovim (brew / pnpm).

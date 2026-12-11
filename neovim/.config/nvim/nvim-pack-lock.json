@@ -1,5 +1,9 @@
 {
   "plugins": {
+    "claudecode.nvim": {
+      "rev": "591e2c8577680a40db803d9148cfa1384d0dc40e",
+      "src": "https://github.com/coder/claudecode.nvim"
+    },
     "mini.nvim": {
       "rev": "76b6d4f51eaa6c0ff9c6ca3e4495076f2cf98316",
       "src": "https://github.com/nvim-mini/mini.nvim"
