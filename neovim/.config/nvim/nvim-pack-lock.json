@@ -1,0 +1,20 @@
+{
+  "plugins": {
+    "mini.nvim": {
+      "rev": "76b6d4f51eaa6c0ff9c6ca3e4495076f2cf98316",
+      "src": "https://github.com/nvim-mini/mini.nvim"
+    },
+    "neogit": {
+      "rev": "cfc6900807fdd7b0da77dfdb4ecba8a3cb06ed9e",
+      "src": "https://github.com/NeogitOrg/neogit"
+    },
+    "oil.nvim": {
+      "rev": "a4f13bead0adbae0744ed8b9920144c9852e8a0f",
+      "src": "https://github.com/stevearc/oil.nvim"
+    },
+    "plenary.nvim": {
+      "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
+      "src": "https://github.com/nvim-lua/plenary.nvim"
+    }
+  }
+}

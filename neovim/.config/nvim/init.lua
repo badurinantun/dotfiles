@@ -45,6 +45,17 @@ vim.opt.tabstop = 4
 vim.opt.softtabstop = 4
 vim.opt.shiftwidth = 4
 
+-- Completion menu: show on demand, don't auto-insert, fuzzy match
+vim.opt.completeopt = { 'menuone', 'noselect', 'popup', 'fuzzy' }
+
+-- Borders on floating windows (hover, signature help)
+vim.opt.winborder = 'single'
+
+--[[ THEME ]]
+
+-- colors/mono.lua: terminal palette, weight over hue
+vim.cmd.colorscheme('mono')
+
 --[[ KEYMAPS ]]
 
 -- Clear search highlights
@@ -52,70 +63,106 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 --[[ PLUGINS ]]
 
-local path_package = vim.fn.stdpath('data') .. '/site/'
-local mini_path = path_package .. 'pack/deps/start/mini.deps'
-if not vim.loop.fs_stat(mini_path) then
-	vim.cmd('echo "Installing `mini.nvim`" | redraw')
-	local clone_cmd = {
-		'git', 'clone', '--filter=blob:none',
-		'https://github.com/echasnovski/mini.deps', mini_path
-	}
-	vim.fn.system(clone_cmd)
-	vim.cmd('packadd mini.deps | helptags ALL')
-	vim.cmd('echo "Installed `mini.deps`" | redraw')
-end
+-- Update with :lua vim.pack.update()
+vim.pack.add({
+	'https://github.com/nvim-mini/mini.nvim',
+	'https://github.com/stevearc/oil.nvim',
+	'https://github.com/nvim-lua/plenary.nvim', -- required by neogit
+	'https://github.com/NeogitOrg/neogit',
+})
 
-local MiniDeps = require('mini.deps')
+-- mini.nvim
+require('mini.ai').setup()
+require('mini.bracketed').setup()
+require('mini.surround').setup()
+require('mini.pairs').setup()
+require('mini.diff').setup({
+	view = { style = 'sign', signs = { add = '+', change = '~', delete = '-' } },
+})
+require('mini.pick').setup()
+vim.ui.select = require('mini.pick').ui_select
 
-MiniDeps.setup({ path = { package = path_package } })
+vim.keymap.set('n', '<leader>f', '<cmd>Pick files<CR>', { desc = 'Pick files' })
+vim.keymap.set('n', '<leader>/', '<cmd>Pick grep_live<CR>', { desc = 'Pick grep' })
+vim.keymap.set('n', '<leader>b', '<cmd>Pick buffers<CR>', { desc = 'Pick buffers' })
+vim.keymap.set('n', '<leader>h', '<cmd>Pick help<CR>', { desc = 'Pick help' })
+vim.keymap.set('n', "<leader>'", '<cmd>Pick resume<CR>', { desc = 'Resume last pick' })
 
-local add, now, later = MiniDeps.add, MiniDeps.now, MiniDeps.later
+-- oil.nvim
+require('oil').setup()
+vim.keymap.set('n', '-', '<cmd>Oil<CR>', { desc = 'Open parent directory' })
 
-now(function()
-	add({ source = 'stevearc/oil.nvim'})
-	vim.keymap.set('n', '-', '<CMD>Oil<CR>', { desc = 'Open parent directory' })
-	require('oil').setup()
-end)
+-- neogit
+require('neogit').setup()
+vim.keymap.set('n', '<leader>g', '<cmd>Neogit<CR>', { desc = 'Neogit' })
 
-later(function()
-	-- vim.cmd('colorscheme quiet')
-	vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
-	vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
-	vim.api.nvim_set_hl(0, "FloatBorder", { bg = "none" })
-end)
+--[[ LSP ]]
+-- Servers are installed outside Neovim (brew / pnpm).
+-- Built-in defaults: K hover, grn rename, gra code action, grr references,
+-- gri implementation, gO symbols, <C-s> signature help, [d ]d diagnostics.
 
-later(function()
-	add({ source = 'echasnovski/mini.ai', checkout = 'stable' })
-	add({ source = 'echasnovski/mini.bracketed', checkout = 'stable' })
-	add({ source = 'echasnovski/mini.comment', checkout = 'stable' })
-	add({ source = 'echasnovski/mini.surround', checkout = 'stable' })
+vim.lsp.config('lua_ls', {
+	cmd = { 'lua-language-server' },
+	filetypes = { 'lua' },
+	root_markers = { '.luarc.json', '.luarc.jsonc', '.stylua.toml', 'stylua.toml', '.git' },
+	settings = {
+		Lua = {
+			runtime = { version = 'LuaJIT' },
+			-- Know about the `vim` API when editing this config
+			workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+		},
+	},
+})
 
-	require('mini.ai').setup()
-	require('mini.bracketed').setup()
-	require('mini.comment').setup()
-	require('mini.surround').setup()
-end)
+vim.lsp.config('ts_ls', {
+	cmd = { 'typescript-language-server', '--stdio' },
+	filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
+	root_markers = { 'tsconfig.json', 'jsconfig.json', 'package.json', '.git' },
+})
 
-later(function()
-	add({ source = 'nvim-treesitter/nvim-treesitter',
-		-- Use 'master' while monitoring updates in 'main'
-		checkout = 'master',
-		monitor = 'main',
-		hooks = { post_checkout = function() vim.cmd('TSUpdate') end },
-	})
-	require('nvim-treesitter.configs').setup({
-		ensure_installed = { 'lua', 'vimdoc' },
-		auto_install = true,
-		highlight = { enable = true },
-	})
-end)
+vim.lsp.config('tailwindcss', {
+	cmd = { 'tailwindcss-language-server', '--stdio' },
+	filetypes = { 'html', 'css', 'javascriptreact', 'typescriptreact' },
+	root_markers = {
+		'tailwind.config.js', 'tailwind.config.ts', 'tailwind.config.mjs', 'tailwind.config.cjs',
+		'postcss.config.js', 'postcss.config.mjs', 'package.json', '.git',
+	},
+	settings = {
+		tailwindCSS = {
+			validate = true,
+			classAttributes = { 'class', 'className', 'classList' },
+		},
+	},
+})
 
-later(function()
-	add({source = 'nvim-orgmode/orgmode', checkout = 'master'})
+vim.lsp.enable({ 'lua_ls', 'ts_ls', 'tailwindcss' })
 
-	require('orgmode').setup({
-      org_agenda_files = '~/orgfiles/**/*',
-      org_default_notes_file = '~/orgfiles/refile.org',
-    })
-end)
+vim.diagnostic.config({
+	virtual_text = true,
+	severity_sort = true,
+})
 
+vim.api.nvim_create_autocmd('LspAttach', {
+	callback = function(ev)
+		local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
+
+		-- Built-in completion; <C-y> accepts, <C-n>/<C-p> move
+		if client:supports_method('textDocument/completion') then
+			vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
+		end
+
+		vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { buffer = ev.buf, desc = 'Go to definition' })
+	end,
+})
+
+-- Highlight UPPER_CASE readonly variables (const MAX_SIZE) as constants
+vim.api.nvim_create_autocmd('LspTokenUpdate', {
+	callback = function(ev)
+		local token = ev.data.token
+		if token.type ~= 'variable' or not token.modifiers.readonly then return end
+		local text = vim.api.nvim_buf_get_text(ev.buf, token.line, token.start_col, token.line, token.end_col, {})[1]
+		if text and text:match('^[A-Z][A-Z0-9_]*$') and #text > 1 then
+			vim.lsp.semantic_tokens.highlight_token(token, ev.buf, ev.data.client_id, 'Constant')
+		end
+	end,
+})
